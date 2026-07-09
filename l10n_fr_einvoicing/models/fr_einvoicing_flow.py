@@ -605,7 +605,11 @@ class FrEinvoicingFlow(models.Model):
             move_id = err = None
             try:
                 move_id = self._import_supplier_invoice(result)
-            except Exception as err:
+            except Exception as e:
+                # don't use "except Exception as err": python would unbind
+                # "err" at the end of the except block (PEP 3110), causing
+                # an UnboundLocalError on the "if err:" below
+                err = e
                 msg = (
                     f"Error in creation of the supplier invoice/refund from flow "
                     f"{self.display_name} ID {self.id}: {err}"
