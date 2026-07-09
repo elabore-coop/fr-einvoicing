@@ -725,6 +725,29 @@ class FrEinvoicingFlow(models.Model):
         log_obj = self.env["fr.einvoicing.log"]
         partner = None
         invoice_issuer = event_dict.get("invoice_issuer")
+        # Match partner on the SIREN registered in the directory first:
+        # it is the identity known by the platform, and it also works with
+        # non-Luhn-valid sandbox SIREN (e.g. SUPER PDP sandbox)
+        if invoice_issuer and invoice_issuer.get("0002"):
+            partner = (
+                self.env["res.partner"]
+                .sudo()
+                .search(
+                    [
+                        ("fr_directory_siren", "=", invoice_issuer["0002"]),
+                        ("parent_id", "=", False),
+                        ("company_id", "in", (False, self.company_id.id)),
+                    ],
+                    limit=1,
+                )
+            )
+            if partner:
+                msg = (
+                    f"Partner {partner.display_name} ID {partner.id} found via "
+                    f"directory SIREN {invoice_issuer['0002']}"
+                )
+                log_obj._info_log(result, msg)
+                return partner
         if invoice_issuer:
             partner_dict = {}
             if invoice_issuer.get("0002"):

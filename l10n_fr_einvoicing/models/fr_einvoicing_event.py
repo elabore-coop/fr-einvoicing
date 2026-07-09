@@ -399,10 +399,22 @@ class FrEinvoicingEvent(models.Model):
             self.display_name,
             invoice.display_name,
         )
-        company_siren = invoice.company_id.partner_id._get_siren(raise_if_none=True)
+        # The platform identifies parties by the SIREN registered in the
+        # directory (fr_directory_siren), which may not be Luhn-valid on
+        # sandbox companies (e.g. SUPER PDP sandbox). Use it in priority,
+        # otherwise the AP rejects the CDAR with 'no matching invoices found'.
+        company_partner = invoice.company_id.partner_id
+        company_siren = (
+            company_partner.fr_directory_siren
+            or company_partner._get_siren(raise_if_none=True)
+        )
         company_name = invoice.company_id.name
-        partner_siren = invoice.commercial_partner_id._get_siren(raise_if_none=True)
-        partner_name = invoice.commercial_partner_id.name
+        cpartner = invoice.commercial_partner_id
+        partner_siren = (
+            cpartner.fr_directory_siren
+            or cpartner._get_siren(raise_if_none=True)
+        )
+        partner_name = cpartner.name
         if not invoice.invoice_date:
             assert invoice.is_purchase_document()
             raise UserError(
