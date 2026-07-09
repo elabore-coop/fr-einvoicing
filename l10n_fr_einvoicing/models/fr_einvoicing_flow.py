@@ -237,7 +237,7 @@ class FrEinvoicingFlow(models.Model):
         if self.event_ids:
             assert len(self.event_ids) == 1
             event = self.event_ids
-            saxon_server_url = move_obj._get_saxon_server_url()
+            saxon_server_url = move_obj._get_specific_saxon_server_url()
             try:
                 data_dict = event._prepare_xml_data()
                 xml_bytes = generate_cdar(
